@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hooghly High School - Performance Dashboard</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #64748b;
+            --accent: #10b981;
+            --text-dark: #1e293b;
+            --border: #e2e8f0;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-dark); padding: 15px; }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: white; padding: 20px 25px; border-radius: var(--radius);
+            box-shadow: var(--shadow); margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+        }
+        .header h1 { font-size: 1.5rem; font-weight: 700; }
+        .header p { font-size: 0.9rem; opacity: 0.85; }
+
+        /* SLICERS / FILTERS */
+        .slicer-card {
+            background: var(--card-bg); padding: 15px 20px; border-radius: var(--radius);
+            box-shadow: var(--shadow); margin-bottom: 20px; display: flex; flex-wrap: wrap;
+            gap: 15px; align-items: center; border: 1px solid var(--border);
+        }
+        .slicer-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+        .slicer-group label { font-size: 0.75rem; font-weight: 700; color: var(--secondary); text-transform: uppercase; }
+        .slicer-group select, .slicer-group input {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 0.9rem; outline: none; transition: 0.2s;
+        }
+        .slicer-group select:focus, .slicer-group input:focus { border-color: var(--primary); }
+
+        /* KPI CARDS */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .kpi-card {
+            background: var(--card-bg); padding: 20px; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid var(--border); display: flex;
+            align-items: center; justify-content: space-between;
+        }
+        .kpi-info h3 { font-size: 0.8rem; color: var(--secondary); text-transform: uppercase; font-weight: 600; }
+        .kpi-info p { font-size: 1.6rem; font-weight: 700; color: var(--text-dark); margin-top: 5px; }
+        .kpi-icon { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+
+        /* CHARTS GRID */
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .chart-card {
+            background: var(--card-bg); padding: 20px; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+        }
+        .chart-card h2 { font-size: 1rem; color: var(--text-dark); margin-bottom: 15px; font-weight: 600; border-bottom: 2px solid var(--bg-color); padding-bottom: 8px; }
+        .chart-container { position: relative; height: 260px; width: 100%; }
+
+        /* DATA TABLE */
+        .table-card { background: var(--card-bg); padding: 20px; border-radius: var(--radius); box-shadow: var(--shadow); border: 1px solid var(--border); overflow-x: auto; }
+        .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+        th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        th { background: #f8fafc; font-weight: 700; color: var(--secondary); }
+        tr:hover { background-color: #f1f5f9; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-weight: 600; font-size: 0.75rem; display: inline-block; }
+        .badge-AA { background: #dcfce7; color: #166534; }
+        .badge-Aplus { background: #dbeafe; color: #1e40af; }
+        .badge-A { background: #e0e7ff; color: #3730a3; }
+        .badge-Bplus { background: #fef9c3; color: #854d0e; }
+        .badge-B { background: #fee2e2; color: #991b1b; }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .header h1 { font-size: 1.2rem; }
+            .kpi-info p { font-size: 1.3rem; }
+            .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div>
+            <h1>Hooghly High School — Class 10</h1>
+            <p>Student Performance Analysis & Marksheet Report</p>
+        </div>
+        <div style="text-align: right; font-size: 0.85rem;">Academic Year: 2025-2026</div>
+    </div>
+
+    <!-- SLICERS (FILTERS) -->
+    <div class="slicer-card">
+        <div class="slicer-group">
+            <label>Filter Section</label>
+            <select id="sectionSlicer" onchange="applyFilters()">
+                <option value="All">All Sections (A-E)</option>
+                <option value="A">Section A</option>
+                <option value="B">Section B</option>
+                <option value="C">Section C</option>
+                <option value="D">Section D</option>
+                <option value="E">Section E</option>
+            </select>
+        </div>
+        <div class="slicer-group">
+            <label>Filter Gender</label>
+            <select id="genderSlicer" onchange="applyFilters()">
+                <option value="All">All Genders</option>
+                <option value="M">Male (M)</option>
+                <option value="F">Female (F)</option>
+            </select>
+        </div>
+        <div class="slicer-group">
+            <label>Filter Grade</label>
+            <select id="gradeSlicer" onchange="applyFilters()">
+                <option value="All">All Grades</option>
+                <option value="AA">AA (>=90%)</option>
+                <option value="A+">A+ (80-89%)</option>
+                <option value="A">A (70-79%)</option>
+                <option value="B+">B+ (66-69%)</option>
+                <option value="B">B (60-65%)</option>
+            </select>
+        </div>
+        <div class="slicer-group">
+            <label>Search Student</label>
+            <input type="text" id="searchInput" placeholder="Search name or ID..." onkeyup="applyFilters()">
+        </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <h3>Total Students</h3>
+                <p id="kpiStudents">50</p>
+            </div>
+            <div class="kpi-icon" style="background:#e0e7ff; color:#3730a3;">🎓</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <h3>Class Average</h3>
+                <p id="kpiAvgPct">79.70%</p>
+            </div>
+            <div class="kpi-icon" style="background:#dcfce7; color:#166534;">📈</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <h3>Top Performer</h3>
+                <p id="kpiTopScore" style="font-size: 1.1rem;">Priyanka Mondal (96.86%)</p>
+            </div>
+            <div class="kpi-icon" style="background:#fef9c3; color:#854d0e;">🏆</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-info">
+                <h3>Pass Rate</h3>
+                <p id="kpiPassRate">100%</p>
+            </div>
+            <div class="kpi-icon" style="background:#dbeafe; color:#1e40af;">✅</div>
+        </div>
+    </div>
+
+    <!-- CHARTS SECTION -->
+    <div class="charts-grid">
+        <!-- BAR CHART -->
+        <div class="chart-card">
+            <h2>Subject-wise Average Marks (out of 100)</h2>
+            <div class="chart-container">
+                <canvas id="barChart"></canvas>
+            </div>
+        </div>
+
+        <!-- COLUMN CHART -->
+        <div class="chart-card">
+            <h2>Average Percentage by Section</h2>
+            <div class="chart-container">
+                <canvas id="columnChart"></canvas>
+            </div>
+        </div>
+
+        <!-- PIE CHART -->
+        <div class="chart-card">
+            <h2>Grade Breakdown Share</h2>
+            <div class="chart-container">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+
+        <!-- LINE CHART -->
+        <div class="chart-card">
+            <h2>Subject Trend: Top 3 Performers</h2>
+            <div class="chart-container">
+                <canvas id="lineChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATA TABLE -->
+    <div class="table-card">
+        <div class="table-header">
+            <h2>Student Marksheet Roster</h2>
+            <span id="recordCount" style="font-size: 0.85rem; color: var(--secondary);">Showing 50 records</span>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Student Name</th>
+                    <th>Gender</th>
+                    <th>Section</th>
+                    <th>Bengali</th>
+                    <th>English</th>
+                    <th>Maths</th>
+                    <th>P.Sci</th>
+                    <th>L.Sci</th>
+                    <th>History</th>
+                    <th>Geography</th>
+                    <th>Total Marks</th>
+                    <th>Percentage</th>
+                    <th>Grade</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // RAW DATASET FROM EXCEL
+        const rawData = [
+            {"Student_ID":"S001","Student_Name":"Amit Das","Gender":"M","School":"Hooghly High School","Class":10,"Section":"A","Bengali":78,"English":72,"Mathematics":85,"Physical_Science":80,"Life_Science":82,"History":75,"Geography":79,"Total_Marks":551,"Percentage":78.71,"Grade":"A"},
+            {"Student_ID":"S002","Student_Name":"Priya Roy","Gender":"F","School":"Hooghly High School","Class":10,"Section":"A","Bengali":88,"English":84,"Mathematics":90,"Physical_Science":86,"Life_Science":89,"History":80,"Geography":85,"Total_Marks":602,"Percentage":86.0,"Grade":"A+"},
+            {"Student_ID":"S003","Student_Name":"Rahul Sen","Gender":"M","School":"Hooghly High School","Class":10,"Section":"A","Bengali":65,"English":60,"Mathematics":70,"Physical_Science":68,"Life_Science":72,"History":66,"Geography":64,"Total_Marks":465,"Percentage":66.43,"Grade":"B+"},
+            {"Student_ID":"S004","Student_Name":"Sneha Pal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"A","Bengali":92,"English":90,"Mathematics":95,"Physical_Science":93,"Life_Science":91,"History":88,"Geography":89,"Total_Marks":638,"Percentage":91.14,"Grade":"AA"},
+            {"Student_ID":"S005","Student_Name":"Sourav Ghosh","Gender":"M","School":"Hooghly High School","Class":10,"Section":"A","Bengali":74,"English":71,"Mathematics":76,"Physical_Science":73,"Life_Science":75,"History":70,"Geography":72,"Total_Marks":511,"Percentage":73.0,"Grade":"A"},
+            {"Student_ID":"S006","Student_Name":"Ananya Dey","Gender":"F","School":"Hooghly High School","Class":10,"Section":"A","Bengali":81,"English":79,"Mathematics":84,"Physical_Science":80,"Life_Science":83,"History":78,"Geography":82,"Total_Marks":567,"Percentage":81.0,"Grade":"A+"},
+            {"Student_ID":"S007","Student_Name":"Rohan Kundu","Gender":"M","School":"Hooghly High School","Class":10,"Section":"A","Bengali":58,"English":62,"Mathematics":65,"Physical_Science":60,"Life_Science":63,"History":61,"Geography":59,"Total_Marks":428,"Percentage":61.14,"Grade":"B"},
+            {"Student_ID":"S008","Student_Name":"Neha Saha","Gender":"F","School":"Hooghly High School","Class":10,"Section":"A","Bengali":87,"English":85,"Mathematics":88,"Physical_Science":90,"Life_Science":86,"History":84,"Geography":89,"Total_Marks":609,"Percentage":87.0,"Grade":"A+"},
+            {"Student_ID":"S009","Student_Name":"Arjun Paul","Gender":"M","School":"Hooghly High School","Class":10,"Section":"A","Bengali":69,"English":70,"Mathematics":72,"Physical_Science":74,"Life_Science":71,"History":68,"Geography":70,"Total_Marks":494,"Percentage":70.57,"Grade":"A"},
+            {"Student_ID":"S010","Student_Name":"Puja Mondal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"A","Bengali":95,"English":93,"Mathematics":97,"Physical_Science":96,"Life_Science":94,"History":91,"Geography":92,"Total_Marks":658,"Percentage":94.0,"Grade":"AA"},
+            {"Student_ID":"S011","Student_Name":"Subham Dutta","Gender":"M","School":"Hooghly High School","Class":10,"Section":"B","Bengali":76,"English":74,"Mathematics":82,"Physical_Science":78,"Life_Science":80,"History":73,"Geography":77,"Total_Marks":540,"Percentage":77.14,"Grade":"A"},
+            {"Student_ID":"S012","Student_Name":"Riya Banerjee","Gender":"F","School":"Hooghly High School","Class":10,"Section":"B","Bengali":89,"English":86,"Mathematics":92,"Physical_Science":88,"Life_Science":90,"History":82,"Geography":87,"Total_Marks":614,"Percentage":87.71,"Grade":"A+"},
+            {"Student_ID":"S013","Student_Name":"Akash Ghosh","Gender":"M","School":"Hooghly High School","Class":10,"Section":"B","Bengali":62,"English":58,"Mathematics":68,"Physical_Science":65,"Life_Science":69,"History":63,"Geography":61,"Total_Marks":446,"Percentage":63.71,"Grade":"B"},
+            {"Student_ID":"S014","Student_Name":"Tanushree Das","Gender":"F","School":"Hooghly High School","Class":10,"Section":"B","Bengali":91,"English":88,"Mathematics":94,"Physical_Science":91,"Life_Science":89,"History":86,"Geography":88,"Total_Marks":627,"Percentage":89.57,"Grade":"A+"},
+            {"Student_ID":"S015","Student_Name":"Sayan Roy","Gender":"M","School":"Hooghly High School","Class":10,"Section":"B","Bengali":73,"English":70,"Mathematics":75,"Physical_Science":72,"Life_Science":74,"History":69,"Geography":71,"Total_Marks":504,"Percentage":72.0,"Grade":"A"},
+            {"Student_ID":"S016","Student_Name":"Megha Mukherjee","Gender":"F","School":"Hooghly High School","Class":10,"Section":"B","Bengali":83,"English":81,"Mathematics":86,"Physical_Science":82,"Life_Science":85,"History":80,"Geography":84,"Total_Marks":581,"Percentage":83.0,"Grade":"A+"},
+            {"Student_ID":"S017","Student_Name":"Debjit Seal","Gender":"M","School":"Hooghly High School","Class":10,"Section":"B","Bengali":60,"English":64,"Mathematics":67,"Physical_Science":62,"Life_Science":65,"History":63,"Geography":60,"Total_Marks":441,"Percentage":63.0,"Grade":"B"},
+            {"Student_ID":"S018","Student_Name":"Srabanti Bag","Gender":"F","School":"Hooghly High School","Class":10,"Section":"B","Bengali":85,"English":83,"Mathematics":87,"Physical_Science":88,"Life_Science":84,"History":82,"Geography":86,"Total_Marks":595,"Percentage":85.0,"Grade":"A+"},
+            {"Student_ID":"S019","Student_Name":"Swarup Biswas","Gender":"M","School":"Hooghly High School","Class":10,"Section":"B","Bengali":67,"English":68,"Mathematics":70,"Physical_Science":72,"Life_Science":69,"History":66,"Geography":68,"Total_Marks":480,"Percentage":68.57,"Grade":"B+"},
+            {"Student_ID":"S020","Student_Name":"Ishita Seal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"B","Bengali":93,"English":91,"Mathematics":96,"Physical_Science":94,"Life_Science":92,"History":89,"Geography":91,"Total_Marks":646,"Percentage":92.29,"Grade":"AA"},
+            {"Student_ID":"S021","Student_Name":"Pratik Bhowmick","Gender":"M","School":"Hooghly High School","Class":10,"Section":"C","Bengali":75,"English":73,"Mathematics":80,"Physical_Science":77,"Life_Science":79,"History":72,"Geography":76,"Total_Marks":532,"Percentage":76.0,"Grade":"A"},
+            {"Student_ID":"S022","Student_Name":"Dipanwita Nandi","Gender":"F","School":"Hooghly High School","Class":10,"Section":"C","Bengali":87,"English":85,"Mathematics":91,"Physical_Science":87,"Life_Science":88,"History":81,"Geography":86,"Total_Marks":605,"Percentage":86.43,"Grade":"A+"},
+            {"Student_ID":"S023","Student_Name":"Joy Kundu","Gender":"M","School":"Hooghly High School","Class":10,"Section":"C","Bengali":60,"English":56,"Mathematics":65,"Physical_Science":62,"Life_Science":66,"History":60,"Geography":56,"Total_Marks":425,"Percentage":60.71,"Grade":"B"},
+            {"Student_ID":"S024","Student_Name":"Sayani Mitra","Gender":"F","School":"Hooghly High School","Class":10,"Section":"C","Bengali":90,"English":87,"Mathematics":93,"Physical_Science":90,"Life_Science":88,"History":85,"Geography":87,"Total_Marks":620,"Percentage":88.57,"Grade":"A+"},
+            {"Student_ID":"S025","Student_Name":"Bikram Paul","Gender":"M","School":"Hooghly High School","Class":10,"Section":"C","Bengali":71,"English":68,"Mathematics":73,"Physical_Science":70,"Life_Science":72,"History":67,"Geography":69,"Total_Marks":490,"Percentage":70.0,"Grade":"A"},
+            {"Student_ID":"S026","Student_Name":"Nandini Dey","Gender":"F","School":"Hooghly High School","Class":10,"Section":"C","Bengali":94,"English":92,"Mathematics":96,"Physical_Science":95,"Life_Science":93,"History":90,"Geography":92,"Total_Marks":652,"Percentage":93.14,"Grade":"AA"},
+            {"Student_ID":"S027","Student_Name":"Aritra Sen","Gender":"M","School":"Hooghly High School","Class":10,"Section":"C","Bengali":59,"English":63,"Mathematics":66,"Physical_Science":61,"Life_Science":64,"History":62,"Geography":59,"Total_Marks":434,"Percentage":62.0,"Grade":"B"},
+            {"Student_ID":"S028","Student_Name":"Rimpa Ghosh","Gender":"F","School":"Hooghly High School","Class":10,"Section":"C","Bengali":84,"English":82,"Mathematics":86,"Physical_Science":87,"Life_Science":83,"History":81,"Geography":85,"Total_Marks":588,"Percentage":84.0,"Grade":"A+"},
+            {"Student_ID":"S029","Student_Name":"Niladri Roy","Gender":"M","School":"Hooghly High School","Class":10,"Section":"C","Bengali":66,"English":67,"Mathematics":69,"Physical_Science":71,"Life_Science":68,"History":65,"Geography":67,"Total_Marks":473,"Percentage":67.57,"Grade":"B+"},
+            {"Student_ID":"S030","Student_Name":"Monalisa Mondal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"C","Bengali":96,"English":94,"Mathematics":98,"Physical_Science":97,"Life_Science":95,"History":92,"Geography":95,"Total_Marks":671,"Percentage":95.86,"Grade":"AA"},
+            {"Student_ID":"S031","Student_Name":"Shubhadip Pal","Gender":"M","School":"Hooghly High School","Class":10,"Section":"D","Bengali":77,"English":75,"Mathematics":83,"Physical_Science":79,"Life_Science":81,"History":74,"Geography":78,"Total_Marks":547,"Percentage":78.14,"Grade":"A"},
+            {"Student_ID":"S032","Student_Name":"Trisha Karmakar","Gender":"F","School":"Hooghly High School","Class":10,"Section":"D","Bengali":88,"English":86,"Mathematics":91,"Physical_Science":88,"Life_Science":89,"History":83,"Geography":87,"Total_Marks":612,"Percentage":87.43,"Grade":"A+"},
+            {"Student_ID":"S033","Student_Name":"Sujat Mondal","Gender":"M","School":"Hooghly High School","Class":10,"Section":"D","Bengali":63,"English":59,"Mathematics":70,"Physical_Science":66,"Life_Science":70,"History":64,"Geography":63,"Total_Marks":455,"Percentage":65.0,"Grade":"B"},
+            {"Student_ID":"S034","Student_Name":"Anushka Samanta","Gender":"F","School":"Hooghly High School","Class":10,"Section":"D","Bengali":92,"English":89,"Mathematics":95,"Physical_Science":92,"Life_Science":90,"History":87,"Geography":89,"Total_Marks":634,"Percentage":90.57,"Grade":"AA"},
+            {"Student_ID":"S035","Student_Name":"Manish Das","Gender":"M","School":"Hooghly High School","Class":10,"Section":"D","Bengali":72,"English":69,"Mathematics":74,"Physical_Science":71,"Life_Science":73,"History":68,"Geography":70,"Total_Marks":497,"Percentage":71.0,"Grade":"A"},
+            {"Student_ID":"S036","Student_Name":"Swati Chakraborty","Gender":"F","School":"Hooghly High School","Class":10,"Section":"D","Bengali":84,"English":82,"Mathematics":87,"Physical_Science":83,"Life_Science":86,"History":81,"Geography":85,"Total_Marks":588,"Percentage":84.0,"Grade":"A+"},
+            {"Student_ID":"S037","Student_Name":"Jeet Sarkar","Gender":"M","School":"Hooghly High School","Class":10,"Section":"D","Bengali":61,"English":65,"Mathematics":68,"Physical_Science":63,"Life_Science":66,"History":64,"Geography":61,"Total_Marks":448,"Percentage":64.0,"Grade":"B"},
+            {"Student_ID":"S038","Student_Name":"Papaiya Das","Gender":"F","School":"Hooghly High School","Class":10,"Section":"D","Bengali":86,"English":84,"Mathematics":88,"Physical_Science":89,"Life_Science":85,"History":83,"Geography":87,"Total_Marks":602,"Percentage":86.0,"Grade":"A+"},
+            {"Student_ID":"S039","Student_Name":"Sudipta Roy","Gender":"M","School":"Hooghly High School","Class":10,"Section":"D","Bengali":68,"English":69,"Mathematics":71,"Physical_Science":73,"Life_Science":70,"History":67,"Geography":69,"Total_Marks":487,"Percentage":69.57,"Grade":"A"},
+            {"Student_ID":"S040","Student_Name":"Koel Mondal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"D","Bengali":94,"English":93,"Mathematics":97,"Physical_Science":95,"Life_Science":93,"History":91,"Geography":93,"Total_Marks":662,"Percentage":94.57,"Grade":"AA"},
+            {"Student_ID":"S041","Student_Name":"Avijit Adhikary","Gender":"M","School":"Hooghly High School","Class":10,"Section":"E","Bengali":79,"English":76,"Mathematics":84,"Physical_Science":81,"Life_Science":83,"History":76,"Geography":80,"Total_Marks":559,"Percentage":79.86,"Grade":"A"},
+            {"Student_ID":"S042","Student_Name":"Sreeja Paul","Gender":"F","School":"Hooghly High School","Class":10,"Section":"E","Bengali":89,"English":87,"Mathematics":92,"Physical_Science":89,"Life_Science":90,"History":84,"Geography":88,"Total_Marks":619,"Percentage":88.43,"Grade":"A+"},
+            {"Student_ID":"S043","Student_Name":"Indranil Ghosh","Gender":"M","School":"Hooghly High School","Class":10,"Section":"E","Bengali":61,"English":57,"Mathematics":67,"Physical_Science":63,"Life_Science":67,"History":61,"Geography":57,"Total_Marks":433,"Percentage":61.86,"Grade":"B"},
+            {"Student_ID":"S044","Student_Name":"Sampa Sen","Gender":"F","School":"Hooghly High School","Class":10,"Section":"E","Bengali":91,"English":88,"Mathematics":94,"Physical_Science":91,"Life_Science":89,"History":86,"Geography":88,"Total_Marks":627,"Percentage":89.57,"Grade":"A+"},
+            {"Student_ID":"S045","Student_Name":"Koushik Dey","Gender":"M","School":"Hooghly High School","Class":10,"Section":"E","Bengali":70,"English":67,"Mathematics":72,"Physical_Science":69,"Life_Science":71,"History":66,"Geography":68,"Total_Marks":483,"Percentage":69.0,"Grade":"A"},
+            {"Student_ID":"S046","Student_Name":"Paramita Roy","Gender":"F","School":"Hooghly High School","Class":10,"Section":"E","Bengali":82,"English":80,"Mathematics":85,"Physical_Science":81,"Life_Science":84,"History":79,"Geography":83,"Total_Marks":574,"Percentage":82.0,"Grade":"A+"},
+            {"Student_ID":"S047","Student_Name":"Subhajit Kundu","Gender":"M","School":"Hooghly High School","Class":10,"Section":"E","Bengali":62,"English":66,"Mathematics":69,"Physical_Science":64,"Life_Science":67,"History":65,"Geography":62,"Total_Marks":455,"Percentage":65.0,"Grade":"B"},
+            {"Student_ID":"S048","Student_Name":"Pooja Bhowmick","Gender":"F","School":"Hooghly High School","Class":10,"Section":"E","Bengali":87,"English":85,"Mathematics":89,"Physical_Science":90,"Life_Science":86,"History":84,"Geography":88,"Total_Marks":609,"Percentage":87.0,"Grade":"A+"},
+            {"Student_ID":"S049","Student_Name":"Prosenjit Saha","Gender":"M","School":"Hooghly High School","Class":10,"Section":"E","Bengali":67,"English":68,"Mathematics":70,"Physical_Science":72,"Life_Science":69,"History":66,"Geography":68,"Total_Marks":480,"Percentage":68.57,"Grade":"B+"},
+            {"Student_ID":"S050","Student_Name":"Priyanka Mondal","Gender":"F","School":"Hooghly High School","Class":10,"Section":"E","Bengali":97,"English":95,"Mathematics":99,"Physical_Science":97,"Life_Science":96,"History":93,"Geography":96,"Total_Marks":678,"Percentage":96.86,"Grade":"AA"}
+        ];
+
+        let barChart, columnChart, pieChart, lineChart;
+
+        function initCharts() {
+            // BAR CHART
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'Avg Marks', data: [], backgroundColor: '#2563eb' }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // COLUMN CHART
+            const ctxCol = document.getElementById('columnChart').getContext('2d');
+            columnChart = new Chart(ctxCol, {
+                type: 'bar',
+                data: { labels: [], datasets: [{ label: 'Avg Pct (%)', data: [], backgroundColor: '#10b981' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // PIE CHART
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(ctxPie, {
+                type: 'pie',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#10b981', '#2563eb', '#6366f1', '#f59e0b', '#ef4444'] }] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // LINE CHART
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            lineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: { labels: ['Bengali', 'English', 'Maths', 'P.Sci', 'L.Sci', 'History', 'Geography'], datasets: [] },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function applyFilters() {
+            const sec = document.getElementById('sectionSlicer').value;
+            const gen = document.getElementById('genderSlicer').value;
+            const grd = document.getElementById('gradeSlicer').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+
+            const filtered = rawData.filter(d => {
+                return (sec === 'All' || d.Section === sec) &&
+                       (gen === 'All' || d.Gender === gen) &&
+                       (grd === 'All' || d.Grade === grd) &&
+                       (d.Student_Name.toLowerCase().includes(search) || d.Student_ID.toLowerCase().includes(search));
+            });
+
+            updateKPIs(filtered);
+            updateCharts(filtered);
+            updateTable(filtered);
+        }
+
+        function updateKPIs(data) {
+            document.getElementById('kpiStudents').innerText = data.length;
+            if(data.length === 0) {
+                document.getElementById('kpiAvgPct').innerText = "N/A";
+                document.getElementById('kpiTopScore').innerText = "N/A";
+                document.getElementById('kpiPassRate').innerText = "N/A";
+                return;
+            }
+
+            const avgPct = (data.reduce((sum, d) => sum + d.Percentage, 0) / data.length).toFixed(2);
+            document.getElementById('kpiAvgPct').innerText = avgPct + "%";
+
+            const top = [...data].sort((a,b) => b.Percentage - a.Percentage)[0];
+            document.getElementById('kpiTopScore').innerText = `${top.Student_Name} (${top.Percentage.toFixed(1)}%)`;
+
+            const passed = data.filter(d => d.Percentage >= 35).length;
+            document.getElementById('kpiPassRate').innerText = ((passed / data.length) * 100).toFixed(0) + "%";
+        }
+
+        function updateCharts(data) {
+            if(data.length === 0) return;
+
+            // 1. Subject Means (Bar Chart)
+            const subjects = ['Bengali', 'English', 'Mathematics', 'Physical_Science', 'Life_Science', 'History', 'Geography'];
+            const subjMeans = subjects.map(s => (data.reduce((sum, d) => sum + d[s], 0) / data.length).toFixed(1));
+            
+            barChart.data.labels = ['Bengali', 'English', 'Maths', 'P.Sci', 'L.Sci', 'History', 'Geography'];
+            barChart.data.datasets[0].data = subjMeans;
+            barChart.update();
+
+            // 2. Section Averages (Column Chart)
+            const sections = ['A', 'B', 'C', 'D', 'E'];
+            const secMeans = sections.map(sec => {
+                const secData = data.filter(d => d.Section === sec);
+                return secData.length ? (secData.reduce((sum, d) => sum + d.Percentage, 0) / secData.length).toFixed(1) : 0;
+            });
+
+            columnChart.data.labels = sections.map(s => 'Sec ' + s);
+            columnChart.data.datasets[0].data = secMeans;
+            columnChart.update();
+
+            // 3. Grade Breakdown (Pie Chart)
+            const gradeCounts = {};
+            data.forEach(d => gradeCounts[d.Grade] = (gradeCounts[d.Grade] || 0) + 1);
+            pieChart.data.labels = Object.keys(gradeCounts);
+            pieChart.data.datasets[0].data = Object.values(gradeCounts);
+            pieChart.update();
+
+            // 4. Line Chart (Top 3 Performers Profile)
+            const top3 = [...data].sort((a,b) => b.Percentage - a.Percentage).slice(0, 3);
+            const colors = ['#2563eb', '#10b981', '#f59e0b'];
+            lineChart.data.datasets = top3.map((student, idx) => ({
+                label: student.Student_Name,
+                data: [student.Bengali, student.English, student.Mathematics, student.Physical_Science, student.Life_Science, student.History, student.Geography],
+                borderColor: colors[idx],
+                fill: false,
+                tension: 0.3
+            }));
+            lineChart.update();
+        }
+
+        function updateTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            document.getElementById('recordCount').innerText = `Showing ${data.length} records`;
+
+            data.forEach(d => {
+                const row = document.createElement('tr');
+                let badgeClass = 'badge-A';
+                if(d.Grade === 'AA') badgeClass = 'badge-AA';
+                else if(d.Grade === 'A+') badgeClass = 'badge-Aplus';
+                else if(d.Grade === 'B+') badgeClass = 'badge-Bplus';
+                else if(d.Grade === 'B') badgeClass = 'badge-B';
+
+                row.innerHTML = `
+                    <td><strong>${d.Student_ID}</strong></td>
+                    <td>${d.Student_Name}</td>
+                    <td>${d.Gender}</td>
+                    <td>${d.Section}</td>
+                    <td>${d.Bengali}</td>
+                    <td>${d.English}</td>
+                    <td>${d.Mathematics}</td>
+                    <td>${d.Physical_Science}</td>
+                    <td>${d.Life_Science}</td>
+                    <td>${d.History}</td>
+                    <td>${d.Geography}</td>
+                    <td><strong>${d.Total_Marks}</strong></td>
+                    <td><strong>${d.Percentage.toFixed(2)}%</strong></td>
+                    <td><span class="badge ${badgeClass}">${d.Grade}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            initCharts();
+            applyFilters();
+        };
+    </script>
+</body>
+</html>
